@@ -6232,6 +6232,14 @@ Keep responses concise — 2-4 sentences max unless explaining a feature. Use pl
       addNew:(needsToBuy&&!newOnList)?newIng:null,
       category:(oldOnList&&oldOnList.category)||"Pantry"}}:s);
   };
+  // Opens the manual add-item form from anywhere (header button or the inventory filter row),
+  // switches to the Inventory tab, and scrolls the form into view -- it renders below the
+  // Smart Cellar panel, so without the scroll it could open off-screen and look like nothing happened.
+  const openAddItem=()=>{
+    setTab("inventory");
+    setShowAdd(true);
+    setTimeout(()=>{const el=document.getElementById("sk-add-item-form");if(el)el.scrollIntoView({behavior:"smooth",block:"center"});},120);
+  };
   const addItem=()=>{
     // Qty's placeholder text ("1") can look like a real value at a glance even when the field
     // was never actually touched -- newItem.qty is still "" underneath, which silently failed
@@ -6836,7 +6844,8 @@ Keep responses concise — 2-4 sentences max unless explaining a feature. Use pl
           <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>setProfileModalOpen(true)}>👨‍👩‍👧 Members</button>
           <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>openRepack("veg")}>🫕 Prep Veg</button>
           <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>openRepack("protein")} disabled={isViewer}>🥩 Repackage</button>
-          <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>{setScanOpen(true);setScanStage("upload");setScanResults(null);setScanPreview(null);setScanB64(null);setScanMode("shelf");}} disabled={isViewer}>📷 Scan</button>       <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>{
+          <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>{setScanOpen(true);setScanStage("upload");setScanResults(null);setScanPreview(null);setScanB64(null);setScanMode("shelf");}} disabled={isViewer}>📷 Scan</button>
+          <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px",border:"1px solid "+C.accent,color:C.accent,fontWeight:600}} onClick={openAddItem} disabled={isViewer}>➕ Add Item</button>       <button style={{...bBtn("ghost"),fontSize:seniorMode?14:11,padding:seniorMode?"10px 16px":"7px 12px"}} onClick={()=>{
             if(!can.unlimitedRecipes){
               setUpgradeModal({feature:"Unlimited Recipe Suggestions",desc:"Get unlimited AI-powered recipe suggestions based on exactly what you have in your kitchen.",icon:"🍽"});
               return;
@@ -6904,7 +6913,7 @@ Keep responses concise — 2-4 sentences max unless explaining a feature. Use pl
               <button onClick={()=>setFilterCat(filterCat==="Wild Harvest"?"All":"Wild Harvest")} style={{...bBtn("ghost"),padding:"6px 10px",fontSize:11,background:filterCat==="Wild Harvest"?"#1a3a1a":"transparent",border:"1px solid "+(filterCat==="Wild Harvest"?"#4c4":C.border),color:filterCat==="Wild Harvest"?"#4c4":C.muted}}>🦌 Wild Harvest</button><button onClick={()=>setFilterCat(filterCat==="Home Harvest"?"All":"Home Harvest")} style={{...bBtn("ghost"),padding:"6px 10px",fontSize:11,background:filterCat==="Home Harvest"?"#1a3a1a":"transparent",border:"1px solid "+(filterCat==="Home Harvest"?"#4c4":C.border),color:filterCat==="Home Harvest"?"#4c4":C.muted}}>🌱 Home Harvest</button><button onClick={()=>setFilterCat(filterCat==="Leftovers"?"All":"Leftovers")} style={{...bBtn("ghost"),padding:"6px 10px",fontSize:11,background:filterCat==="Leftovers"?"#3a2410":"transparent",border:"1px solid "+(filterCat==="Leftovers"?"#f97316":C.border),color:filterCat==="Leftovers"?"#f97316":C.muted}}>🥡 Leftovers</button><select value={filterCat} onChange={e=>setFilterCat(e.target.value)} style={{...bInp,width:"auto",padding:"7px 12px",fontSize:11}}>
                 <option>All</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}
               </select>
-              <button style={bBtn("ghost")} onClick={()=>setShowAdd(v=>!v)}>{showAdd?"✕ Cancel":"+ Add"}</button>
+              <button style={bBtn("primary")} onClick={()=>{if(showAdd)setShowAdd(false);else openAddItem();}}>{showAdd?"✕ Cancel":"+ Add Item"}</button>
               {inventory.filter(i=>i.category==="Wild Harvest"||i.category==="Home Harvest"||(i.isBulkProtein&&i.category==="Protein")||i.vegType==="sauteBlend").length>0&&(<button style={{...bBtn("ghost"),background:"#1a3a1a",border:"1px solid #4c4",color:"#4c4"}} onClick={()=>{setLabelSelected({});setLabelModal(true);}}>🏷 Print Labels</button>)}
             </div>
 
@@ -6964,7 +6973,7 @@ Keep responses concise — 2-4 sentences max unless explaining a feature. Use pl
             </div>
 
             {showAdd&&(
-              <div style={{background:C.card,border:"1px solid "+C.border,borderRadius:12,padding:14,marginBottom:14}}>
+              <div id="sk-add-item-form" style={{background:C.card,border:"1px solid "+C.border,borderRadius:12,padding:14,marginBottom:14}}>
                 <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr auto",gap:8,alignItems:"end",marginBottom:6}}>
                   {[{l:"Name",k:"name",ph:"Item name"},{l:"Qty",k:"qty",ph:"1",t:"number"},{l:"Unit",k:"unit",ph:"cup"}].map(f=>(
                     <div key={f.k}><Label>{f.l}</Label><input style={bInp} spellCheck={f.k==="name"} placeholder={f.ph} type={f.t||"text"} value={newItem[f.k]} onChange={e=>setNewItem(p=>({...p,[f.k]:e.target.value}))}/></div>
